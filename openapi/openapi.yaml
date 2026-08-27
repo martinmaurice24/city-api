@@ -1,0 +1,430 @@
+openapi: 3.1.0
+info:
+  title: City API
+  license:
+    name: "Apache 2.0"
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+  description: >
+    An API that allows customers to search for cities and retrieve
+    detailed information about a specific city, including weather and general info.
+  version: 0.1.0
+  contact:
+    name: City API Support
+    url: https://city-api.dev/support
+
+security:
+  - defaultApiKey: []
+  
+servers:
+  - url: https://api.city-api.dev/v1
+    description: Production server
+  - url: https://staging-api.city-api.dev/v1
+    description: Staging server
+
+tags:
+  - name: Cities
+    description: Operations for searching and retrieving city information
+
+paths:
+  /cities:
+    get:
+      operationId: searchCities
+      summary: Search for cities
+      description: >
+        Search for cities using optional filters. At least one filter
+        should be provided to narrow down results. Returns a list of
+        cities matching the filters, or an error if none are found.
+      tags:
+        - Cities
+      parameters:
+        - $ref: '#/components/parameters/TermParam'
+        - $ref: '#/components/parameters/CountryParam'
+      responses:
+        '200':
+          description: A list of cities matching the search filters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CitySearchResponse'
+              examples:
+                cityFound:
+                  $ref: '#/components/examples/CitySearchResponseExample'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+  /cities/{cityId}:
+    get:
+      operationId: getCity
+      summary: Get city details
+      description: >
+        Retrieve detailed information about a single city. Use the `data`
+        query parameter to request additional data such as weather or general info. When `data` is omitted, only the
+        core city record is returned.
+      tags:
+        - Cities
+      parameters:
+        - $ref: '#/components/parameters/CityIdParam'
+        - $ref: '#/components/parameters/DataParam'
+      responses:
+        '200':
+          description: The requested city, including any additional data requested.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CityDetail'
+              examples:
+                cityWithAllData:
+                  $ref: '#/components/examples/CityDetailExample'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
+components:
+  parameters:
+    TermParam:
+      name: term
+      in: query
+      description: A free-text search term matched against city names.
+      required: false
+      schema:
+        type: string
+        minLength: 1
+      example: Spring
+
+    CountryParam:
+      name: country
+      in: query
+      description: Restrict results to a specific country, using its ISO 3166-1 alpha-2 code.
+      required: false
+      schema:
+        type: string
+        pattern: '^[A-Z]{2}$'
+      example: US
+
+    CityIdParam:
+      name: cityId
+      in: path
+      description: The unique identifier of the city.
+      required: true
+      schema:
+        type: integer
+        format: int64
+      example: 4140963
+
+    DataParam:
+      name: data
+      in: query
+      description: >
+        A comma-separated list of additional data sets to include in the
+        response for the requested city.
+      required: false
+      style: form
+      explode: false
+      schema:
+        type: array
+        items:
+          $ref: '#/components/schemas/CityDataOption'
+      example: [weather, info]
+
+  schemas:
+    CityDataOption:
+      type: string
+      description: An additional data set that can be requested for a city.
+      enum:
+        - weather
+        - info
+
+    City:
+      type: object
+      description: A city and its core location data.
+      required:
+        - id
+        - name
+        - country
+        - countryCode
+        - latitude
+        - longitude
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: Unique identifier of the city.
+        name:
+          type: string
+          description: Name of the city.
+        country:
+          type: string
+          description: Full country name.
+        countryCode:
+          type: string
+          description: ISO 3166-1 alpha-2 country code.
+          pattern: '^[A-Z]{2}$'
+        latitude:
+          type: number
+          format: double
+          description: Latitude of the city center.
+        longitude:
+          type: number
+          format: double
+          description: Longitude of the city center.
+        population:
+          type: integer
+          description: Estimated population of the city.
+      example:
+        id: 4140963
+        name: Springfield
+        country: United States
+        countryCode: US
+        latitude: 39.7990
+        longitude: -89.6440
+        population: 114230
+
+    CitySearchResponse:
+      type: object
+      description: The result of a city search.
+      required:
+        - results
+        - count
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/City'
+        count:
+          type: integer
+          description: Number of cities returned in the results array.
+
+    Weather:
+      type: object
+      description: Current weather conditions for a city.
+      properties:
+        temperature:
+          type: number
+          format: double
+          description: Current temperature.
+        unit:
+          type: string
+          enum: [celsius, fahrenheit]
+        condition:
+          type: string
+          description: Short description of current conditions.
+          example: Partly cloudy
+        humidity:
+          type: number
+          format: double
+          description: Relative humidity percentage.
+        windSpeed:
+          type: number
+          format: double
+          description: Wind speed.
+        observedAt:
+          type: string
+          format: date-time
+          description: Timestamp the reading was observed.
+
+    CityInfo:
+      type: object
+      description: General information about a city.
+      properties:
+        description:
+          type: string
+          description: A short description of the city.
+        timezone:
+          type: string
+          description: IANA timezone identifier.
+          example: America/Chicago
+        currency:
+          type: string
+          description: ISO 4217 currency code used in the city.
+          example: USD
+        languages:
+          type: array
+          items:
+            type: string
+          description: Languages commonly spoken in the city.
+
+    CityDetail:
+      description: >
+        A city record, optionally enriched with weather and info  data depending on what was requested.
+      allOf:
+        - $ref: '#/components/schemas/City'
+        - type: object
+          properties:
+            weather:
+              $ref: '#/components/schemas/Weather'
+            info:
+              $ref: '#/components/schemas/CityInfo'
+
+    Error:
+      type: object
+      description: >
+        A standard error payload. Includes information useful to both the
+        developer integrating with the API and the end user facing the error.
+      required:
+        - message
+        - userMessage
+        - errorCode
+        - statusCode
+        - helpUrl
+      properties:
+        message:
+          type: string
+          description: A detailed, technical message intended for the developer.
+          example: No cities matched the provided search filters.
+        userMessage:
+          type: string
+          description: A generic, user-friendly message safe to display to the end user.
+          example: We couldn't find any cities matching your search.
+        errorCode:
+          type: string
+          description: A stable, internal code identifying the error type.
+          example: CITY_NOT_FOUND
+        statusCode:
+          type: integer
+          description: The HTTP status code returned alongside this error.
+          example: 404
+        helpUrl:
+          type: string
+          format: uri
+          description: A link to documentation describing this error and how to resolve it.
+          example: https://city-api.dev/docs/errors/CITY_NOT_FOUND
+
+  responses:
+    BadRequest:
+      description: The request was malformed or contained invalid parameters.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            badRequest:
+              $ref: '#/components/examples/BadRequestExample'
+
+    NotFound:
+      description: No results matched the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              $ref: '#/components/examples/NotFoundExample'
+
+    InternalServerError:
+      description: An unexpected error occurred while processing the request.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            internalServerError:
+              $ref: '#/components/examples/InternalServerErrorExample'
+
+    ServiceUnavailable:
+      description: The service is temporarily unavailable, for example due to a network issue.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            serviceUnavailable:
+              $ref: '#/components/examples/ServiceUnavailableExample'
+
+  examples:
+    CitySearchResponseExample:
+      summary: A successful search response
+      value:
+        results:
+          - id: 4140963
+            name: Springfield
+            country: United States
+            countryCode: US
+            latitude: 39.7990
+            longitude: -89.6440
+            population: 114230
+          - id: 4409896
+            name: Springfield
+            country: United States
+            countryCode: US
+            latitude: 37.2153
+            longitude: -93.2982
+            population: 169176
+        count: 2
+
+    CityDetailExample:
+      summary: A city with weather and info
+      value:
+        id: 4140963
+        name: Springfield
+        country: United States
+        countryCode: US
+        latitude: 39.7990
+        longitude: -89.6440
+        population: 114230
+        weather:
+          temperature: 24.5
+          unit: celsius
+          condition: Partly cloudy
+          humidity: 58.0
+          windSpeed: 12.3
+          observedAt: '2026-08-27T14:00:00Z'
+        info:
+          description: The capital of Illinois, known for its Lincoln heritage.
+          timezone: America/Chicago
+          currency: USD
+          languages:
+            - English
+
+    BadRequestExample:
+      summary: Invalid country code supplied
+      value:
+        message: "Query parameter 'country' must be a valid ISO 3166-1 alpha-2 code."
+        userMessage: Something went wrong with your search. Please check your filters and try again.
+        errorCode: INVALID_COUNTRY_CODE
+        statusCode: 400
+        helpUrl: https://city-api.dev/docs/errors/INVALID_COUNTRY_CODE
+
+    NotFoundExample:
+      summary: No cities matched the search
+      value:
+        message: No cities matched the provided search filters.
+        userMessage: We couldn't find any cities matching your search.
+        errorCode: CITY_NOT_FOUND
+        statusCode: 404
+        helpUrl: https://city-api.dev/docs/errors/CITY_NOT_FOUND
+
+    InternalServerErrorExample:
+      summary: An unexpected server-side failure
+      value:
+        message: An unexpected error occurred while processing the request.
+        userMessage: Something went wrong on our end. Please try again later.
+        errorCode: INTERNAL_SERVER_ERROR
+        statusCode: 500
+        helpUrl: https://city-api.dev/docs/errors/INTERNAL_SERVER_ERROR
+
+    ServiceUnavailableExample:
+      summary: A network or upstream dependency failure
+      value:
+        message: The city data provider could not be reached due to a network issue.
+        userMessage: We're temporarily unable to process your request. Please try again shortly.
+        errorCode: SERVICE_UNAVAILABLE
+        statusCode: 503
+        helpUrl: https://city-api.dev/docs/errors/SERVICE_UNAVAILABLE
+
+  securitySchemes:
+    defaultApiKey:
+      description: API key provided in console
+      type: apiKey
+      name: api-key
+      in: header
