@@ -4,11 +4,29 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
-dependencies = [
-    "pydantic>=2.13.4",
-]
+dependencies = ["fastapi[standard]>=0.141.1", "pydantic>=2.13.4"]
 
 [dependency-groups]
 dev = [
     "datamodel-code-generator>=0.75.1",
+    "ruff>=0.16.4",
 ]
+
+[tool.ruff.lint]
+ignore = [
+    "TRY003", # Avoid specifying long messages outside the exception class
+]
+extend-select = [
+    "UP",  # pyupgrade
+    "RUF", # Ruf
+    "TRY", # tryceratops
+    "I",   # isort - import sorting
+]
+
+[tool.fastapi]
+entrypoint = "src.server.main:app"
+
+[tool.datamodel-codegen]
+input = "openapi/openapi.yaml"
+output = "src/server/dto.py"
+input-file-type = "openapi"
