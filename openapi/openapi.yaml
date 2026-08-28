@@ -38,7 +38,6 @@ paths:
         - Cities
       parameters:
         - $ref: '#/components/parameters/TermParam'
-        - $ref: '#/components/parameters/CountryParam'
       responses:
         '200':
           description: A list of cities matching the search filters.
@@ -101,16 +100,6 @@ components:
         type: string
         minLength: 1
       example: Spring
-
-    CountryParam:
-      name: country
-      in: query
-      description: Restrict results to a specific country, using its ISO 3166-1 alpha-2 code.
-      required: false
-      schema:
-        type: string
-        pattern: '^[A-Z]{2}$'
-      example: US
 
     CityIdParam:
       name: cityId
@@ -281,24 +270,25 @@ components:
         message:
           type: string
           description: A detailed, technical message intended for the developer.
-          example: No cities matched the provided search filters.
         userMessage:
           type: string
           description: A generic, user-friendly message safe to display to the end user.
-          example: We couldn't find any cities matching your search.
         errorCode:
           type: string
           description: A stable, internal code identifying the error type.
-          example: CITY_NOT_FOUND
         statusCode:
           type: integer
           description: The HTTP status code returned alongside this error.
-          example: 404
         helpUrl:
           type: string
           format: uri
           description: A link to documentation describing this error and how to resolve it.
-          example: https://city-api.dev/docs/errors/CITY_NOT_FOUND
+      example:
+        message: No cities matched the provided search filters.
+        userMessage: We couldn't find any cities matching your search.
+        errorCode: CITY_NOT_FOUND
+        statusCode: 404
+        helpUrl: https://city-api.dev/docs/errors/CITY_NOT_FOUND
 
   responses:
     BadRequest:
@@ -387,13 +377,13 @@ components:
             - English
 
     BadRequestExample:
-      summary: Invalid country code supplied
+      summary: Invalid data option supplied
       value:
-        message: "Query parameter 'country' must be a valid ISO 3166-1 alpha-2 code."
-        userMessage: Something went wrong with your search. Please check your filters and try again.
-        errorCode: INVALID_COUNTRY_CODE
+        message: "Query parameter 'data' contains an unsupported value. Allowed values are: weather, info."
+        userMessage: Something went wrong with your request. Please check your parameters and try again.
+        errorCode: INVALID_DATA_OPTION
         statusCode: 400
-        helpUrl: https://city-api.dev/docs/errors/INVALID_COUNTRY_CODE
+        helpUrl: https://city-api.dev/docs/errors/INVALID_DATA_OPTION
 
     NotFoundExample:
       summary: No cities matched the search
