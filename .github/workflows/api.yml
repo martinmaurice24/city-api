@@ -1,0 +1,68 @@
+name: Api
+run-name: ${{ github.actor }} have pushed on branch ${{ github.ref }} in the repo ${{ github.repository }}
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+
+      - name: Set up Python
+        run: uv python install #This will respect the Python version pinned in the project.
+          
+      - name: Install the project
+        run: uv sync --locked --all-extras --dev
+
+      - name: Ruff check
+        run: make ruff-check
+
+      - name: Run unit tests
+        run: make run-unit-tests
+
+      - name: Run integration tests
+        run: make run-integration-tests
+
+      - name: Validate openapi spec file
+        run: make lint-openapi-spec
+
+  api-test:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: schemathesis/action@v3
+        with:
+          schema: 'openapi/openapi.yaml'
+          args: '--report junit'
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: schemathesis-results
+          path: schemathesis-report/
+  
+  publish-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Publish the spec into the registry
+        run: "(TODO) Publishing the spec into the registry"
+
+  doc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: genereate the doc from the new published spec
+        run: "(TODO) generate the api documentation"
+
+      - name: update the online doc with the new version
+        run: "(TODO) update the online doc"
+
+
+
+
